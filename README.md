@@ -19,6 +19,62 @@ RimWorld (like most Unity games) assumes a GPU and Sound Card exist. If you try 
 * **Automated Testing:** Run integration tests on CI/CD pipelines without spinning up a desktop environment.
 * **Mod Development:** Stress-test mods in a server environment to catch performance leaks.
 
+## 🐳 Docker Compose Example
+
+This setup assumes you have the game files locally and want to spin up a server.
+
+```yaml
+services:
+  rimworld:
+    build: .
+    container_name: rimworld-headless
+    restart: unless-stopped
+    environment:
+      - SDL_AUDIODRIVER=dummy
+      - AUDIODEV=null
+      - LIBGL_ALWAYS_SOFTWARE=1
+      - GALLIUM_DRIVER=llvmpipe
+      - DISPLAY=:99
+
+    volumes:
+      # Map the core game files (Executable, Data)
+      - ./<path-to-rimworld>/game:/app/game
+      - ./entrypoint.sh:/app/entrypoint.sh
+      
+      # --- CONFIG & SAVES VOLUME ---
+      # This ensures your 'Active Mod List' and 'Save Games' persist.
+      - ./docker_data/Config:/root/.config/unity3d/Ludeon Studios/RimWorld by Ludeon Studios
+
+    ports:
+      - "8765:8765" # RimAPI
+      - "30502:30502/udp" # Multiplayer
+      - "30502:30502/tcp"
+
+    shm_size: '1gb'
+```
+
+Example directory tree:
+
+```bash
+├── docker-compose.yml
+├── Dockerfile
+├── entrypoint.sh
+├── game
+├── gameinfo
+├── start.sh
+├── support
+└── uninstall-RimWorld.sh
+```
+
+Launch commands:
+
+```bash
+chmod +x entrypoint.sh start.sh
+docker compose up -d
+```
+
+Use [RimAPI](https://github.com/IlyaChichkov/RIMAPI) mod to interruct with Rimworld game via REST API.
+
 ## License
 
 This project is licensed under the **GNU General Public License v3.0**. See the [LICENSE](./LICENSE) file for the full legal text.
